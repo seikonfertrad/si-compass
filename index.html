@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SI Compass — Theory of Change &amp; Bet Assessment</title>
+<style>
+  :root{
+    --ink:#16181a;
+    --ink-2:#4a4f54;
+    --ink-3:#8a9097;
+    --paper:#ffffff;
+    --paper-2:#f4f5f4;
+    --line:#dcdfe1;
+    --line-soft:#ebedee;
+    --accent:#a93226;
+    --accent-soft:#f3e2df;
+    --green:#2e6b46;
+    --green-soft:#e1ece5;
+    --amber:#9a6b1f;
+    --amber-soft:#f2e8d4;
+    --serif:Georgia,'Times New Roman',serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.55}
+  ::selection{background:var(--accent-soft)}
+
+  header.masthead{border-bottom:2px solid var(--ink);padding:28px 40px 20px;display:flex;align-items:baseline;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .masthead h1{font-family:var(--serif);font-weight:400;font-size:1.7rem;letter-spacing:-0.01em}
+  .masthead h1 strong{font-weight:700}
+  .masthead .org{color:var(--ink-2);font-size:0.85rem}
+
+  nav.tabs{display:flex;gap:4px;padding:0 40px;border-bottom:1px solid var(--line)}
+  nav.tabs button{appearance:none;border:none;background:none;font:inherit;font-size:0.92rem;color:var(--ink-2);padding:13px 16px 11px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  nav.tabs button:hover{color:var(--ink)}
+  nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+
+  main{padding:32px 40px 80px;max-width:1340px;margin:0 auto}
+  .lede{font-family:var(--serif);font-size:1.08rem;color:var(--ink-2);max-width:68ch;margin-bottom:28px}
+  h2{font-family:var(--serif);font-weight:700;font-size:1.32rem;margin:0 0 6px}
+  h3{font-size:0.95rem;font-weight:600;margin:0 0 8px}
+  .sub{color:var(--ink-3);font-size:0.85rem;margin-bottom:18px}
+
+  /* ===== ToC map ===== */
+  .map-wrap{position:relative;margin-top:8px}
+  svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  svg.links path{fill:none;stroke:var(--ink-3);opacity:.22;transition:opacity .15s,stroke .15s}
+  svg.links path.hot{stroke:var(--accent);opacity:.85}
+  svg.links path.cold{opacity:.06}
+  .map-cols{position:relative;z-index:1;display:grid;grid-template-columns:1.25fr 1.1fr .95fr .85fr;gap:56px;align-items:start}
+  .col-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .node{background:var(--paper);border:1px solid var(--line);padding:10px 12px;margin-bottom:10px;font-size:0.86rem;cursor:default;line-height:1.4}
+  .node small{display:block;color:var(--ink-3);font-size:0.74rem;margin-top:2px}
+  .node.opp{cursor:pointer}
+  .node.opp:hover,.node.opp.hot{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+  .node.opp.shelved{color:var(--ink-3);background:var(--paper-2)}
+  .node.goal.hot{border-color:var(--accent)}
+  .node.mission{border:2px solid var(--ink);font-family:var(--serif);font-size:0.95rem;padding:14px 16px}
+  .node .w{float:right;color:var(--ink-3);font-size:0.74rem}
+
+  /* ===== tables ===== */
+  table{border-collapse:collapse;width:100%;font-size:0.86rem}
+  th{font-size:0.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+  th.num,td.num{text-align:right}
+  td{padding:7px 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+  tr.opp-row:hover td{background:var(--paper-2)}
+  td .name{font-weight:600;cursor:pointer}
+  td .name:hover{color:var(--accent)}
+  .score-pill{display:inline-block;min-width:42px;text-align:center;padding:2px 8px;font-weight:600;font-variant-numeric:tabular-nums}
+  .rank-bar{height:5px;background:var(--accent);margin-top:3px}
+  input.cell{width:46px;border:1px solid transparent;background:transparent;font:inherit;text-align:right;padding:2px 4px}
+  input.cell:hover{border-color:var(--line)}
+  input.cell:focus{border-color:var(--accent);outline:none;background:#fff}
+  input.cell::placeholder{color:var(--ink-3);opacity:.7}
+  td.agg-cell{color:var(--ink-2);font-variant-numeric:tabular-nums}
+  td.agg-cell .n{color:var(--ink-3);font-size:0.72rem}
+
+  /* detail drawer */
+  tr.drawer>td{background:var(--paper-2);padding:18px 22px;border-bottom:1px solid var(--line)}
+  .drawer-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:28px}
+  .drawer-grid textarea{width:100%;min-height:64px;font:inherit;font-size:0.84rem;border:1px solid var(--line);padding:8px;resize:vertical;background:#fff}
+  .contrib-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line-soft);font-size:0.83rem}
+  .contrib-row select{font:inherit;font-size:0.8rem;border:1px solid var(--line);padding:2px 4px;background:#fff}
+  .field-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:12px 0 4px}
+  .field-label:first-child{margin-top:0}
+
+  /* ===== weights panel ===== */
+  .panel-2col{display:grid;grid-template-columns:340px 1fr;gap:48px;align-items:start}
+  .wt-block{margin-bottom:30px}
+  .wt-row{display:grid;grid-template-columns:1fr 90px 34px;align-items:center;gap:10px;padding:5px 0;font-size:0.85rem}
+  .wt-row input[type=range]{width:100%;accent-color:var(--accent)}
+  .wt-row .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:0.8rem}
+
+  /* ===== participants ===== */
+  select.part{font:inherit;font-size:0.86rem;border:1px solid var(--line);padding:6px 8px;background:#fff;max-width:200px}
+  .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);padding:5px 12px;font-size:0.84rem;margin:0 8px 8px 0;background:#fff}
+  .chip .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .chip button{appearance:none;border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:0.8rem;padding:0 2px}
+  .chip button:hover{color:var(--accent)}
+  .seg{display:inline-flex;border:1px solid var(--line)}
+  .seg button{appearance:none;border:none;background:#fff;font:inherit;font-size:0.8rem;padding:6px 12px;cursor:pointer;color:var(--ink-2)}
+  .seg button.on{background:var(--ink);color:#fff}
+
+  /* divergence */
+  .div-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:start;margin-top:8px}
+  .dotplot{border:1px solid var(--line);background:#fff}
+  .spread-bar{position:relative;height:10px;background:var(--paper-2);min-width:120px}
+  .spread-fill{position:absolute;top:0;bottom:0;background:var(--accent-soft);border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
+  .hi-lo{font-size:0.78rem;color:var(--ink-2);white-space:nowrap}
+
+  /* ===== portfolio ===== */
+  .cap-bar{height:26px;background:var(--paper-2);border:1px solid var(--line);position:relative;margin:10px 0 6px}
+  .cap-fill{height:100%;background:var(--ink);transition:width .25s}
+  .cap-fill.over{background:var(--accent)}
+  .cap-tick{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--accent)}
+  .cap-note{font-size:0.8rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;font-size:0.7rem;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;font-weight:600}
+  .badge.ok{background:var(--green-soft);color:var(--green)}
+  .badge.thin{background:var(--amber-soft);color:var(--amber)}
+  .badge.gap{background:var(--accent-soft);color:var(--accent)}
+  .port-cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;margin-top:26px}
+  .scatter{border:1px solid var(--line);background:#fff;margin-top:6px}
+  .scatter text{font-family:var(--sans)}
+
+  /* ===== method ===== */
+  .prose{max-width:72ch;font-size:0.95rem}
+  .prose p{margin-bottom:14px}
+  .prose h3{font-family:var(--serif);font-size:1.08rem;font-weight:700;margin:26px 0 8px}
+  .prose em{font-family:var(--serif)}
+
+  /* controls */
+  button.btn{appearance:none;font:inherit;font-size:0.84rem;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:7px 16px;cursor:pointer}
+  button.btn:hover{background:var(--ink);color:#fff}
+  button.btn.quiet{border-color:var(--line);color:var(--ink-2)}
+  button.btn.quiet:hover{background:var(--paper-2);color:var(--ink)}
+  button.btn.danger{border-color:var(--accent);color:var(--accent)}
+  button.btn.danger:hover{background:var(--accent);color:#fff}
+  .toolbar{display:flex;gap:10px;align-items:center;margin:22px 0 10px;flex-wrap:wrap}
+  .toolbar .spacer{flex:1}
+  input[type=checkbox]{accent-color:var(--ink);width:15px;height:15px;cursor:pointer}
+  .hint{font-size:0.78rem;color:var(--ink-3)}
+  .divider{border:none;border-top:1px solid var(--line);margin:34px 0}
+
+  /* ===== modal ===== */
+  .modal-back{position:fixed;inset:0;background:rgba(22,24,26,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;z-index:50}
+  .modal-back[hidden]{display:none}
+  .modal{background:#fff;border:1px solid var(--ink);width:min(440px,92vw);padding:26px 28px;box-shadow:0 16px 48px rgba(0,0,0,.18)}
+  .modal h3{font-family:var(--serif);font-size:1.15rem;font-weight:700;margin-bottom:4px}
+  .modal .sub{margin-bottom:16px}
+  .modal label{display:block;font-size:0.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:12px 0 4px}
+  .modal input[type=text],.modal input[type=number],.modal textarea{width:100%;font:inherit;font-size:0.9rem;border:1px solid var(--line);padding:8px 10px;background:#fff}
+  .modal input:focus,.modal textarea:focus{border-color:var(--accent);outline:none}
+  .modal .check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:0.86rem}
+  .modal .err{color:var(--accent);font-size:0.8rem;margin-top:8px;min-height:1em}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .modal .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  @media(max-width:1000px){
+    .map-cols{grid-template-columns:1fr;gap:24px}
+    svg.links{display:none}
+    .panel-2col,.port-cols,.drawer-grid,.div-grid{grid-template-columns:1fr}
+    main,header.masthead,nav.tabs{padding-left:20px;padding-right:20px}
+  }
+  @media print{
+    nav.tabs,button.btn,.toolbar{display:none}
+    section{display:block !important;page-break-after:always}
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <h1><strong>SI Compass</strong> · Theory of Change &amp; Bet Assessment</h1>
+  <div class="org">Simon Institute for Longterm Governance — quarterly portfolio review</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="map" class="active">Theory of change</button>
+  <button data-tab="score">Score &amp; compare</button>
+  <button data-tab="diverge">Divergence</button>
+  <button data-tab="portfolio">Portfolio</button>
+  <button data-tab="method">Method &amp; meeting guide</button>
+</nav>
+
+<main>
+  <section id="tab-map"></section>
+  <section id="tab-score" hidden></section>
+  <section id="tab-diverge" hidden></section>
+  <section id="tab-portfolio" hidden></section>
+  <section id="tab-method" hidden></section>
+</main>
+
+<div class="modal-back" id="modalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="mTitle"></h3>
+    <p class="sub" id="mSub"></p>
+    <div id="mBody"></div>
+    <div class="err" id="mErr"></div>
+    <div class="modal-actions">
+      <button class="btn quiet" id="mCancel">Cancel</button>
+      <button class="btn" id="mOk">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================== DATA ============================== */
+
+const OUTCOMES = [
+  {id:'conv',  name:'Cultural convergence on what is at stake with AGI'},
+  {id:'pace',  name:'Development at a pace societies can absorb'},
+  {id:'legit', name:'An internationally legitimate governance process'}
+];
+
+const MISSION = 'AGI goes right: a flourishing future for humanity, secured through an internationally legitimate process.';
+
+const PCOLORS=['#1f3a5f','#a93226','#2e6b46','#9a6b1f','#5b4a8a','#3a7a8c','#7a3a5f','#556b2f','#8a4b2a','#34495e'];
+
+const DEFAULT = {
+  fteCap: 12,
+  fteTotal: 15,
+  aggMode: 'mean',
+  participants: [{id:'base', name:'Baseline strawman'}],
+  activeP: 'base',
+  goals: [
+    {id:'mv',      name:'Monitoring & verification tooling', desc:'Trusted technical means to see what frontier actors are doing', weight:5, outcomes:['pace','legit']},
+    {id:'diplo',   name:'Dense diplomatic exchange',         desc:'Especially US–China; habits of contact before crises',         weight:5, outcomes:['conv','legit']},
+    {id:'crisis',  name:'Crisis communication channels',     desc:'Hotlines and protocols that exist before they are needed',     weight:4, outcomes:['pace']},
+    {id:'emerg',   name:'Emergency response capacity',       desc:'Institutions able to act fast when something goes wrong',      weight:4, outcomes:['pace']},
+    {id:'expert',  name:'Expertise diffusion beyond hubs',   desc:'Countries currently struggling to keep up can participate',    weight:4, outcomes:['conv','legit']},
+    {id:'compute', name:'Compute access for oversight',      desc:'Inference capacity to verify and understand frontier systems', weight:3, outcomes:['pace','legit']},
+    {id:'capital', name:'Capital for beneficial work',       desc:'More money deployable to entrepreneurship that helps',         weight:3, outcomes:['conv','pace']},
+    {id:'hub',     name:'Geneva as a legitimate hub',        desc:'A place where civilizational infrastructure is understood',    weight:4, outcomes:['legit','conv']}
+  ],
+  criteria: [
+    {id:'toc',    name:'ToC contribution', weight:30, computed:true,  help:'Computed from this bet’s contribution to weighted intermediate goals'},
+    {id:'neglect',name:'Counterfactual',   weight:20, computed:false, help:'Would this happen without us? 10 = nobody else will do it'},
+    {id:'tract',  name:'Tractability',     weight:15, computed:false, help:'Can we actually move the needle in 1–2 years?'},
+    {id:'fit',    name:'Org fit',          weight:15, computed:false, help:'Does it use our network, credibility and Geneva position?'},
+    {id:'option', name:'Option value',     weight:10, computed:false, help:'Doors opened, learning, future positioning'},
+    {id:'urgency',name:'Urgency',          weight:10, computed:false, help:'Is the window closing? 10 = act this year or lose it'}
+  ],
+  opps: [
+    {id:'uschina', name:'US–China dialogues', desc:'Track 1.5/2 exchanges between the two frontier states; our core bet.', fte:4, cost:900, inPortfolio:true, proposedBy:'base',
+     ratings:{base:{neglect:8, tract:6, fit:9, option:8, urgency:9}},
+     contrib:{diplo:3, crisis:2, emerg:1, hub:1},
+     assumptions:'Both sides keep showing up; Geneva neutrality remains an asset; insights reach principals.',
+     kill:'Two consecutive convenings without senior participation from either side.'},
+    {id:'fellow', name:'AI governance fellowship', desc:'Geneva-based fellowship bringing diplomats and technologists into the field.', fte:2.5, cost:600, inPortfolio:true, proposedBy:'base',
+     ratings:{base:{neglect:6, tract:7, fit:8, option:7, urgency:5}},
+     contrib:{expert:3, hub:2, diplo:1},
+     assumptions:'We can attract strong cohorts; alumni stay in relevant posts; 2-year lag to impact is acceptable.',
+     kill:'Cohort quality drops below bar two rounds running, or alumni placement rate < 50%.'},
+    {id:'field', name:'Field building', desc:'Talent pipeline, ecosystem grants, community infrastructure for international AI governance.', fte:2, cost:500, inPortfolio:false, proposedBy:'base',
+     ratings:{base:{neglect:5, tract:5, fit:6, option:8, urgency:4}},
+     contrib:{expert:2, capital:1, hub:1, diplo:1},
+     assumptions:'Field is talent-constrained rather than idea-constrained; others won’t fill this gap.',
+     kill:'Clear evidence funders/orgs are covering the same pipeline.'},
+    {id:'unmissions', name:'Multilateral capacity building', desc:'Briefings and training for UN missions in Geneva and New York; negotiation support.', fte:2, cost:350, inPortfolio:true, proposedBy:'base',
+     ratings:{base:{neglect:7, tract:8, fit:9, option:5, urgency:6}},
+     contrib:{expert:3, diplo:2, hub:2},
+     assumptions:'Missions keep demanding it; trained diplomats shape Scientific Panel / Global Dialogue outcomes.',
+     kill:'Attendance and follow-up requests decline for two quarters.'},
+    {id:'swiss', name:'Swiss government support', desc:'Advisory to the federal administration on frontier AI policy and international positioning.', fte:1.5, cost:250, inPortfolio:true, proposedBy:'base',
+     ratings:{base:{neglect:7, tract:8, fit:8, option:6, urgency:7}},
+     contrib:{hub:3, diplo:1, mv:1, emerg:1},
+     assumptions:'Switzerland wants to play a host-state role and will invest in it.',
+     kill:'No concrete policy uptake within 12 months.'},
+    {id:'eu', name:'EU & European investors', desc:'Supporting EU institutions and educating European capital on frontier dynamics.', fte:1.5, cost:300, inPortfolio:false, proposedBy:'base',
+     ratings:{base:{neglect:5, tract:5, fit:6, option:7, urgency:5}},
+     contrib:{capital:2, expert:1, diplo:1},
+     assumptions:'Europe’s regulatory weight translates into governance leverage; investors act on better information.',
+     kill:'No engaged counterpart inside institutions after 6 months of effort.'},
+    {id:'hubbuild', name:'Geneva hub buildout', desc:'Convening space and a community that understands civilizational infrastructure.', fte:1.5, cost:450, inPortfolio:true, proposedBy:'base',
+     ratings:{base:{neglect:8, tract:6, fit:9, option:7, urgency:6}},
+     contrib:{hub:3, expert:2, crisis:1},
+     assumptions:'Physical proximity compounds; international Geneva can absorb a new domain.',
+     kill:'Hub events fail to draw mission-level participation within a year.'},
+    {id:'mvagenda', name:'M&V agenda-setting', desc:'Technical workshops and standards input on monitoring & verification of frontier AI.', fte:1.5, cost:300, inPortfolio:false, proposedBy:'base',
+     ratings:{base:{neglect:9, tract:4, fit:6, option:8, urgency:8}},
+     contrib:{mv:3, compute:2, diplo:1},
+     assumptions:'Verification becomes the binding constraint on any future agreement; early framing persists.',
+     kill:'A better-placed technical org (e.g. an AISI consortium) takes clear ownership.'},
+    {id:'crisisproto', name:'Crisis comms & response design', desc:'Incident protocols and hotline architecture between governments and institutes.', fte:1, cost:200, inPortfolio:false, proposedBy:'base',
+     ratings:{base:{neglect:9, tract:5, fit:7, option:7, urgency:8}},
+     contrib:{crisis:3, emerg:3, diplo:1},
+     assumptions:'States will adopt pre-designed protocols faster than they would design them mid-crisis.',
+     kill:'No state or institute willing to pilot within 18 months.'},
+    {id:'capdeploy', name:'Capital deployment program', desc:'Investor education and fund design so more money reaches beneficial entrepreneurship.', fte:1, cost:250, inPortfolio:false, proposedBy:'base',
+     ratings:{base:{neglect:6, tract:4, fit:4, option:6, urgency:4}},
+     contrib:{capital:3, compute:1},
+     assumptions:'Capital, not ideas, is the bottleneck for the beneficial-AI ecosystem in Europe.',
+     kill:'Investor interest doesn’t convert to committed capital within a year.'}
+  ]
+};
+
+/* ============================== STATE ============================== */
+
+const KEY='si-compass-v1';
+let S, firstVisit=false;
+try{ S = JSON.parse(localStorage.getItem(KEY)) || null; }catch(e){ S = null; }
+if(!S || !S.opps){ S = JSON.parse(JSON.stringify(DEFAULT)); firstVisit=true; }
+migrate(S);
+
+let activeTab='map', openDrawer=null, sortBy='total', viewMode='mine';
+
+function migrate(s){
+  if(!s.participants){ s.participants=[{id:'base',name:'Baseline strawman'}]; s.activeP='base'; }
+  if(!s.aggMode) s.aggMode='mean';
+  for(const o of s.opps){
+    if(!o.ratings){ o.ratings = { base: (o.scores||{}) }; delete o.scores; }
+    if(o.proposedBy===undefined) o.proposedBy=null;
+  }
+  if(!s.participants.find(p=>p.id===s.activeP)) s.activeP = s.participants[0].id;
+}
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ persist(); render(); }
+
+/* ============================== MODEL ============================== */
+
+function pcolor(pid){ const i=S.participants.findIndex(p=>p.id===pid); return PCOLORS[(i<0?0:i)%PCOLORS.length]; }
+function pname(pid){ const p=S.participants.find(p=>p.id===pid); return p? p.name : '—'; }
+function activeRatings(o){ if(!o.ratings[S.activeP]) o.ratings[S.activeP]={}; return o.ratings[S.activeP]; }
+
+function ratingVals(o,cid){
+  const out=[];
+  for(const p of S.participants){
+    const r=o.ratings[p.id];
+    if(r && r[cid]!=null && r[cid]!=='') out.push({pid:p.id, v:+r[cid]});
+  }
+  return out;
+}
+function agg(vals){
+  if(!vals.length) return 0;
+  if(S.aggMode==='median'){
+    const s=[...vals].sort((a,b)=>a-b), m=Math.floor(s.length/2);
+    return s.length%2? s[m] : (s[m-1]+s[m])/2;
+  }
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+function aggScore(o,cid){ return agg(ratingVals(o,cid).map(x=>x.v)); }
+
+function tocScore(o){
+  let max=0,v=0;
+  for(const g of S.goals){ max+=3*g.weight; v+=(o.contrib[g.id]||0)*g.weight; }
+  return max? v/max*10 : 0;
+}
+/* criterion score used in the main table: personal (with aggregate fallback) or aggregate */
+function critScore(o,cid){
+  if(viewMode==='mine'){
+    const r=o.ratings[S.activeP];
+    if(r && r[cid]!=null && r[cid]!=='') return +r[cid];
+  }
+  return aggScore(o,cid);
+}
+function totalScore(o){ /* always team aggregate — used by map & portfolio */
+  let ws=0,sum=0;
+  for(const c of S.criteria){ ws+=c.weight; sum+=c.weight*(c.computed? tocScore(o) : aggScore(o,c.id)); }
+  return ws? sum/ws : 0;
+}
+function viewScore(o){ /* respects the score-tab view mode */
+  let ws=0,sum=0;
+  for(const c of S.criteria){ ws+=c.weight; sum+=c.weight*(c.computed? tocScore(o) : critScore(o,c.id)); }
+  return ws? sum/ws : 0;
+}
+function totalFor(o,pid){ /* strict per-person total; null if they haven't rated this opp */
+  const r=o.ratings[pid];
+  if(!r || Object.keys(r).filter(k=>r[k]!=null&&r[k]!=='').length===0) return null;
+  let ws=0,sum=0;
+  for(const c of S.criteria){
+    if(c.computed){ ws+=c.weight; sum+=c.weight*tocScore(o); }
+    else if(r[c.id]!=null && r[c.id]!==''){ ws+=c.weight; sum+=c.weight*(+r[c.id]); }
+  }
+  return ws? sum/ws : null;
+}
+function sd(vals){
+  if(vals.length<2) return 0;
+  const m=vals.reduce((a,b)=>a+b,0)/vals.length;
+  return Math.sqrt(vals.reduce((s,v)=>s+(v-m)*(v-m),0)/vals.length);
+}
+function perFte(o){ return o.fte>0? totalScore(o)/o.fte : 0; }
+function portfolio(){ return S.opps.filter(o=>o.inPortfolio); }
+function portFte(){ return portfolio().reduce((s,o)=>s+(+o.fte||0),0); }
+function coverage(gid){ return portfolio().reduce((s,o)=>s+(o.contrib[gid]||0),0); }
+function fmt(n,d){ return (+n).toFixed(d===undefined?1:d); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function sorted(){
+  const arr=[...S.opps];
+  if(sortBy==='total') arr.sort((a,b)=>viewScore(b)-viewScore(a));
+  else if(sortBy==='perFte') arr.sort((a,b)=>perFte(b)-perFte(a));
+  else if(sortBy==='fte') arr.sort((a,b)=>b.fte-a.fte);
+  else if(sortBy==='diverge') arr.sort((a,b)=>oppDivergence(b)-oppDivergence(a));
+  return arr;
+}
+/* weighted average of criterion-level std deviations */
+function oppDivergence(o){
+  let ws=0,sum=0;
+  for(const c of S.criteria){
+    if(c.computed) continue;
+    const vals=ratingVals(o,c.id).map(x=>x.v);
+    if(vals.length<2) continue;
+    ws+=c.weight; sum+=c.weight*sd(vals);
+  }
+  return ws? sum/ws : 0;
+}
+function disagreements(){
+  const rows=[];
+  for(const o of S.opps) for(const c of S.criteria){
+    if(c.computed) continue;
+    const vals=ratingVals(o,c.id);
+    if(vals.length<2) continue;
+    const vs=vals.map(x=>x.v), lo=Math.min(...vs), hi=Math.max(...vs);
+    if(hi-lo<1) continue;
+    rows.push({opp:o, crit:c, lo, hi, range:hi-lo, sd:sd(vs),
+      loWho:vals.filter(x=>x.v===lo).map(x=>x.pid),
+      hiWho:vals.filter(x=>x.v===hi).map(x=>x.pid)});
+  }
+  rows.sort((a,b)=>b.range-a.range || b.sd-a.sd);
+  return rows;
+}
+
+/* ============================== RENDER: MAP ============================== */
+
+function renderMap(){
+  const el=document.getElementById('tab-map');
+  const opps=[...S.opps].sort((a,b)=>totalScore(b)-totalScore(a));
+  el.innerHTML=`
+  <p class="lede">Every bet earns its place by moving an intermediate goal; every goal matters because it feeds an outcome. Hover a bet to trace its causal path. Greyed bets are currently shelved.</p>
+  <div class="map-wrap" id="mapWrap">
+    <svg class="links" id="mapSvg"></svg>
+    <div class="map-cols">
+      <div>
+        <div class="col-label">Bets &amp; opportunities</div>
+        ${opps.map(o=>`<div class="node opp ${o.inPortfolio?'':'shelved'}" data-opp="${o.id}" id="n-${o.id}">
+          ${esc(o.name)} <span class="w">${fmt(o.fte)} FTE</span>
+          <small>${esc(o.desc)}</small></div>`).join('')}
+      </div>
+      <div>
+        <div class="col-label">Intermediate goals <span style="float:right">weight</span></div>
+        ${S.goals.map(g=>`<div class="node goal" id="n-${g.id}">
+          ${esc(g.name)} <span class="w">${g.weight}/5</span>
+          <small>${esc(g.desc)}</small></div>`).join('')}
+      </div>
+      <div>
+        <div class="col-label">Outcomes</div>
+        ${OUTCOMES.map(t=>`<div class="node" id="n-${t.id}" style="margin-bottom:38px">${esc(t.name)}</div>`).join('')}
+      </div>
+      <div>
+        <div class="col-label">Mission</div>
+        <div class="node mission" id="n-mission">${esc(MISSION)}</div>
+      </div>
+    </div>
+  </div>`;
+  requestAnimationFrame(drawLinks);
+}
+
+function drawLinks(){
+  const wrap=document.getElementById('mapWrap'), svg=document.getElementById('mapSvg');
+  if(!wrap||!svg||wrap.offsetParent===null) return;
+  const R=wrap.getBoundingClientRect();
+  svg.setAttribute('viewBox',`0 0 ${R.width} ${R.height}`);
+  const pt=id=>{const n=document.getElementById('n-'+id); if(!n)return null; const r=n.getBoundingClientRect();
+    return {l:r.left-R.left, r:r.right-R.left, y:r.top-R.top+r.height/2};};
+  const curve=(a,b)=>`M ${a.r} ${a.y} C ${a.r+(b.l-a.r)*.45} ${a.y}, ${a.r+(b.l-a.r)*.55} ${b.y}, ${b.l} ${b.y}`;
+  let paths='';
+  for(const o of S.opps){
+    const a=pt(o.id); if(!a) continue;
+    for(const g of S.goals){
+      const c=o.contrib[g.id]||0; if(!c) continue;
+      const b=pt(g.id); if(!b) continue;
+      paths+=`<path d="${curve(a,b)}" stroke-width="${c*1.1}" data-opp="${o.id}" data-goal="${g.id}"/>`;
+    }
+  }
+  for(const g of S.goals){
+    const a=pt(g.id); if(!a) continue;
+    for(const oc of g.outcomes){
+      const b=pt(oc); if(!b) continue;
+      paths+=`<path d="${curve(a,b)}" stroke-width="1.4" data-goal2="${g.id}" data-out="${oc}"/>`;
+    }
+  }
+  const m=pt('mission');
+  if(m) for(const t of OUTCOMES){ const a=pt(t.id); if(a) paths+=`<path d="${curve(a,m)}" stroke-width="1.6" data-out2="${t.id}"/>`; }
+  svg.innerHTML=paths;
+
+  document.querySelectorAll('#tab-map .node.opp').forEach(n=>{
+    n.addEventListener('mouseenter',()=>highlight(n.dataset.opp));
+    n.addEventListener('mouseleave',()=>highlight(null));
+  });
+}
+
+function highlight(oppId){
+  const svg=document.getElementById('mapSvg'); if(!svg) return;
+  const all=svg.querySelectorAll('path');
+  if(!oppId){ all.forEach(p=>p.classList.remove('hot','cold'));
+    document.querySelectorAll('#tab-map .node').forEach(n=>n.classList.remove('hot')); return; }
+  const o=S.opps.find(x=>x.id===oppId);
+  const goals=new Set(Object.keys(o.contrib).filter(k=>o.contrib[k]>0));
+  const outs=new Set();
+  S.goals.forEach(g=>{ if(goals.has(g.id)) g.outcomes.forEach(t=>outs.add(t)); });
+  all.forEach(p=>{
+    let hot=false;
+    if(p.dataset.opp) hot=p.dataset.opp===oppId;
+    else if(p.dataset.goal2) hot=goals.has(p.dataset.goal2);
+    else if(p.dataset.out2) hot=outs.has(p.dataset.out2);
+    p.classList.toggle('hot',hot); p.classList.toggle('cold',!hot);
+  });
+  document.querySelectorAll('#tab-map .node.goal').forEach(n=>n.classList.toggle('hot',goals.has(n.id.slice(2))));
+}
+
+/* ============================== RENDER: SCORE ============================== */
+
+function renderScore(){
+  const el=document.getElementById('tab-score');
+  const opps=sorted();
+  const maxScore=Math.max(...opps.map(o=>viewScore(o)),0.001);
+  const mine = viewMode==='mine';
+  el.innerHTML=`
+  <p class="lede">Each person scores independently, then the team view aggregates. The theory-of-change contribution is computed from the map and shared; the judgment criteria are yours. Disagree out loud — the Divergence tab will show you where.</p>
+  <div class="panel-2col">
+    <div>
+      <div class="wt-block">
+        <h3>Criteria weights</h3>
+        <p class="sub">How much each consideration counts. Shared across the team.</p>
+        ${S.criteria.map(c=>`<div class="wt-row" title="${esc(c.help)}">
+          <span>${esc(c.name)}${c.computed?' <span class="hint">(computed)</span>':''}</span>
+          <input type="range" min="0" max="50" step="5" value="${c.weight}" data-cw="${c.id}">
+          <span class="val">${c.weight}</span></div>`).join('')}
+      </div>
+      <div class="wt-block">
+        <h3>Intermediate goal weights</h3>
+        <p class="sub">How much each goal matters to the mission right now. Drives the computed ToC contribution.</p>
+        ${S.goals.map(g=>`<div class="wt-row" title="${esc(g.desc)}">
+          <span>${esc(g.name)}</span>
+          <input type="range" min="0" max="5" step="1" value="${g.weight}" data-gw="${g.id}">
+          <span class="val">${g.weight}</span></div>`).join('')}
+      </div>
+    </div>
+    <div>
+      <div class="toolbar">
+        <span class="hint">Scoring as</span>
+        <select class="part" id="partSel">
+          ${S.participants.map(p=>`<option value="${p.id}" ${p.id===S.activeP?'selected':''}>${esc(p.name)}</option>`).join('')}
+        </select>
+        <button class="btn quiet" id="addPart">+ Person</button>
+        <span class="seg">
+          <button data-view="mine" class="${mine?'on':''}">My scores</button>
+          <button data-view="team" class="${mine?'':'on'}">Team ${S.aggMode}</button>
+        </span>
+        <div class="spacer"></div>
+        <span class="hint">Sort</span>
+        <button class="btn quiet" data-sort="total" ${sortBy==='total'?'style="border-color:var(--ink);color:var(--ink)"':''}>Score</button>
+        <button class="btn quiet" data-sort="perFte" ${sortBy==='perFte'?'style="border-color:var(--ink);color:var(--ink)"':''}>/FTE</button>
+        <button class="btn" id="addOpp">+ Add opportunity</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Bet</th>
+          ${S.criteria.map(c=>`<th class="num" title="${esc(c.help)}">${esc(c.name)}</th>`).join('')}
+          <th class="num">FTE</th><th class="num">kCHF/yr</th><th class="num">Score</th><th class="num">/FTE</th>
+        </tr></thead>
+        <tbody>
+        ${opps.map(o=>{
+          const t=viewScore(o);
+          return `<tr class="opp-row">
+            <td style="min-width:170px"><span class="name" data-open="${o.id}">${esc(o.name)}</span>
+              ${o.proposedBy && o.proposedBy!=='base' ? `<span class="hint" style="display:block">proposed by ${esc(pname(o.proposedBy))}</span>`:''}
+              <div class="rank-bar" style="width:${Math.round(t/maxScore*100)}%"></div></td>
+            ${S.criteria.map(c=>{
+              if(c.computed) return `<td class="num" title="computed from ToC map">${fmt(tocScore(o))}</td>`;
+              if(mine){
+                const r=o.ratings[S.activeP]||{};
+                const has = r[c.id]!=null && r[c.id]!=='';
+                const others = ratingVals(o,c.id).filter(x=>x.pid!==S.activeP).map(x=>x.v);
+                const ph = others.length? fmt(agg(others)) : '·';
+                return `<td class="num"><input class="cell" type="number" min="0" max="10" step="1" value="${has? r[c.id]:''}" placeholder="${ph}" data-score="${o.id}:${c.id}"></td>`;
+              }
+              const vals=ratingVals(o,c.id);
+              return `<td class="num agg-cell">${vals.length? fmt(aggScore(o,c.id)) : '—'} <span class="n">${vals.length?'n='+vals.length:''}</span></td>`;
+            }).join('')}
+            <td class="num"><input class="cell" type="number" min="0" max="15" step="0.5" value="${o.fte}" data-fte="${o.id}"></td>
+            <td class="num"><input class="cell" style="width:58px" type="number" min="0" step="50" value="${o.cost}" data-cost="${o.id}"></td>
+            <td class="num"><span class="score-pill">${fmt(t)}</span></td>
+            <td class="num" style="color:var(--ink-2)">${fmt(perFte(o))}</td>
+          </tr>
+          ${openDrawer===o.id? drawerHtml(o) : ''}`;
+        }).join('')}
+        </tbody>
+      </table>
+      <p class="hint" style="margin-top:10px">${mine
+        ? 'You are scoring as <strong>'+esc(pname(S.activeP))+'</strong>. Blank cells show the rest of the team’s '+S.aggMode+' as a placeholder — they don’t count until you enter your own number. The Score column fills personal gaps with the team value.'
+        : 'Team '+S.aggMode+' across everyone who scored each cell. Switch to “My scores” to edit.'}
+        Click a bet’s name for goal contributions, assumptions and kill criteria (shared).</p>
+    </div>
+  </div>`;
+  bindScore(el);
+}
+
+function drawerHtml(o){
+  const cols = S.criteria.length + 5;
+  return `<tr class="drawer"><td colspan="${cols}">
+    <div class="drawer-grid">
+      <div>
+        <div class="field-label">Description</div>
+        <textarea data-edit="${o.id}:desc">${esc(o.desc)}</textarea>
+        <div class="field-label">Key assumptions</div>
+        <textarea data-edit="${o.id}:assumptions">${esc(o.assumptions)}</textarea>
+        <div class="field-label">Kill criteria — what would make us stop</div>
+        <textarea data-edit="${o.id}:kill">${esc(o.kill)}</textarea>
+        <div style="margin-top:14px;display:flex;gap:10px">
+          <button class="btn quiet" data-close="1">Close</button>
+          <button class="btn danger" data-del="${o.id}">Delete bet</button>
+        </div>
+      </div>
+      <div>
+        <div class="field-label">Contribution to intermediate goals (0 = none, 3 = central)</div>
+        ${S.goals.map(g=>`<div class="contrib-row"><span>${esc(g.name)}</span>
+          <select data-contrib="${o.id}:${g.id}">
+            ${[0,1,2,3].map(v=>`<option value="${v}" ${ (o.contrib[g.id]||0)===v?'selected':''}>${v}</option>`).join('')}
+          </select></div>`).join('')}
+      </div>
+    </div>
+  </td></tr>`;
+}
+
+function bindScore(el){
+  el.querySelectorAll('[data-cw]').forEach(i=>i.addEventListener('change',e=>{
+    S.criteria.find(c=>c.id===e.target.dataset.cw).weight=+e.target.value; save();}));
+  el.querySelectorAll('[data-gw]').forEach(i=>i.addEventListener('change',e=>{
+    S.goals.find(g=>g.id===e.target.dataset.gw).weight=+e.target.value; save();}));
+  el.querySelectorAll('[data-score]').forEach(i=>i.addEventListener('change',e=>{
+    const [oid,cid]=e.target.dataset.score.split(':');
+    const o=S.opps.find(x=>x.id===oid), r=activeRatings(o);
+    if(e.target.value===''){ delete r[cid]; }
+    else r[cid]=Math.max(0,Math.min(10,+e.target.value||0));
+    save();}));
+  el.querySelectorAll('[data-fte]').forEach(i=>i.addEventListener('change',e=>{
+    S.opps.find(o=>o.id===e.target.dataset.fte).fte=Math.max(0,+e.target.value||0); save();}));
+  el.querySelectorAll('[data-cost]').forEach(i=>i.addEventListener('change',e=>{
+    S.opps.find(o=>o.id===e.target.dataset.cost).cost=Math.max(0,+e.target.value||0); save();}));
+  el.querySelectorAll('[data-open]').forEach(n=>n.addEventListener('click',e=>{
+    const id=e.target.dataset.open; openDrawer = openDrawer===id? null : id; render();}));
+  el.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{openDrawer=null;render();}));
+  el.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{
+    const o=S.opps.find(x=>x.id===e.target.dataset.del);
+    if(confirm('Delete "'+o.name+'"?')){ S.opps=S.opps.filter(x=>x.id!==o.id); openDrawer=null; save(); }}));
+  el.querySelectorAll('[data-edit]').forEach(t=>t.addEventListener('change',e=>{
+    const [oid,f]=e.target.dataset.edit.split(':');
+    S.opps.find(o=>o.id===oid)[f]=e.target.value; persist();}));
+  el.querySelectorAll('[data-contrib]').forEach(s=>s.addEventListener('change',e=>{
+    const [oid,gid]=e.target.dataset.contrib.split(':');
+    S.opps.find(o=>o.id===oid).contrib[gid]=+e.target.value; save();}));
+  el.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',e=>{sortBy=e.target.dataset.sort;render();}));
+  el.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',e=>{viewMode=e.target.dataset.view;render();}));
+  const sel=el.querySelector('#partSel');
+  if(sel) sel.addEventListener('change',e=>{S.activeP=e.target.value; save();});
+  const ap=el.querySelector('#addPart');
+  if(ap) ap.addEventListener('click',()=>addParticipant());
+  const add=el.querySelector('#addOpp');
+  if(add) add.addEventListener('click',()=>addOpportunity());
+}
+
+/* ============================== MODAL ============================== */
+
+let modalOk=null;
+function openModal(cfg){
+  const back=document.getElementById('modalBack');
+  document.getElementById('mTitle').textContent=cfg.title;
+  document.getElementById('mSub').textContent=cfg.sub||'';
+  document.getElementById('mErr').textContent='';
+  document.getElementById('mBody').innerHTML=cfg.body;
+  document.getElementById('mOk').textContent=cfg.okLabel||'Save';
+  document.getElementById('mCancel').style.display = cfg.noCancel? 'none':'';
+  modalOk=cfg.onOk;
+  back.hidden=false;
+  const first=back.querySelector('input[type=text],textarea,input');
+  if(first) setTimeout(()=>first.focus(),30);
+}
+function closeModal(){ document.getElementById('modalBack').hidden=true; modalOk=null; }
+function modalErr(msg){ document.getElementById('mErr').textContent=msg; }
+function mval(id){ const n=document.getElementById(id); return n? (n.type==='checkbox'? n.checked : n.value) : undefined; }
+document.getElementById('mCancel').addEventListener('click',closeModal);
+document.getElementById('mOk').addEventListener('click',()=>{ if(modalOk) modalOk(); });
+document.getElementById('modalBack').addEventListener('mousedown',e=>{ if(e.target.id==='modalBack') closeModal(); });
+document.addEventListener('keydown',e=>{
+  const open=!document.getElementById('modalBack').hidden;
+  if(!open) return;
+  if(e.key==='Escape') closeModal();
+  if(e.key==='Enter' && e.target.tagName!=='TEXTAREA'){ e.preventDefault(); if(modalOk) modalOk(); }
+});
+
+function personForm(p){
+  return `
+    <label for="mName">Name</label>
+    <input type="text" id="mName" placeholder="e.g. Konrad" value="${p? esc(p.name):''}" maxlength="40" autocomplete="off">
+    <label for="mRole">Role <span style="text-transform:none;letter-spacing:0">(optional — shown on hover)</span></label>
+    <input type="text" id="mRole" placeholder="e.g. Co-founder, Policy lead" value="${p&&p.role? esc(p.role):''}" maxlength="60" autocomplete="off">
+    ${p? '' : `<div class="check"><input type="checkbox" id="mActive" checked><label for="mActive" style="margin:0;text-transform:none;letter-spacing:0;font-size:0.86rem;color:var(--ink)">Switch to scoring as this person</label></div>`}`;
+}
+function validName(name,exceptId){
+  const n=(name||'').trim();
+  if(!n){ modalErr('A name is required.'); return null; }
+  if(S.participants.find(p=>p.id!==exceptId && p.name.trim().toLowerCase()===n.toLowerCase())){
+    modalErr('There is already a participant with this name.'); return null;
+  }
+  return n;
+}
+function addParticipant(){
+  openModal({
+    title:'Add participant',
+    sub:'Each person scores independently; the team views aggregate everyone.',
+    okLabel:'Add person',
+    body:personForm(null),
+    onOk(){
+      const name=validName(mval('mName')); if(!name) return;
+      const id='p'+Date.now();
+      S.participants.push({id,name,role:(mval('mRole')||'').trim()});
+      if(mval('mActive')){ S.activeP=id; viewMode='mine'; }
+      closeModal(); save();
+    }
+  });
+}
+function editParticipant(pid){
+  const p=S.participants.find(x=>x.id===pid); if(!p) return;
+  openModal({
+    title:'Edit participant',
+    okLabel:'Save',
+    body:personForm(p),
+    onOk(){
+      const name=validName(mval('mName'),p.id); if(!name) return;
+      p.name=name; p.role=(mval('mRole')||'').trim();
+      closeModal(); save();
+    }
+  });
+}
+function addOpportunity(){
+  openModal({
+    title:'Propose an opportunity',
+    sub:'It will be attributed to '+pname(S.activeP)+'. Goal contributions, assumptions and kill criteria come next.',
+    okLabel:'Add opportunity',
+    body:`
+      <label for="mName">Name</label>
+      <input type="text" id="mName" placeholder="e.g. AISI verification consortium" maxlength="60" autocomplete="off">
+      <label for="mDesc">One-line description</label>
+      <textarea id="mDesc" rows="2" placeholder="What is it, in one sentence?"></textarea>
+      <div class="row2">
+        <div><label for="mFte">FTE required</label>
+        <input type="number" id="mFte" min="0" max="15" step="0.5" value="1"></div>
+        <div><label for="mCost">Budget (kCHF/yr)</label>
+        <input type="number" id="mCost" min="0" step="50" value="100"></div>
+      </div>`,
+    onOk(){
+      const name=(mval('mName')||'').trim();
+      if(!name){ modalErr('A name is required.'); return; }
+      if(S.opps.find(o=>o.name.trim().toLowerCase()===name.toLowerCase())){ modalErr('An opportunity with this name already exists.'); return; }
+      const id='opp'+Date.now();
+      S.opps.push({id,name,desc:(mval('mDesc')||'').trim(),
+        fte:Math.max(0,+mval('mFte')||0), cost:Math.max(0,+mval('mCost')||0),
+        inPortfolio:false, proposedBy:S.activeP,
+        ratings:{[S.activeP]:{}}, contrib:{}, assumptions:'', kill:''});
+      openDrawer=id; closeModal(); save();
+    }
+  });
+}
+function welcome(){
+  openModal({
+    title:'Welcome to SI Compass',
+    sub:'Scores are personal and aggregated across the team. Who are you?',
+    okLabel:'Start scoring',
+    noCancel:true,
+    body:`
+      <label for="mName">Your name</label>
+      <input type="text" id="mName" placeholder="e.g. Konrad" maxlength="40" autocomplete="off">
+      <label for="mRole">Role (optional)</label>
+      <input type="text" id="mRole" placeholder="e.g. Co-founder" maxlength="60" autocomplete="off">
+      <p class="hint" style="margin-top:12px">The pre-filled scores belong to a “Baseline strawman” you can argue with. Your own scores start blank.</p>`,
+    onOk(){
+      const name=validName(mval('mName')); if(!name) return;
+      const id='p'+Date.now();
+      S.participants.push({id,name,role:(mval('mRole')||'').trim()});
+      S.activeP=id; viewMode='mine';
+      closeModal(); save();
+    }
+  });
+}
+
+/* ============================== RENDER: DIVERGENCE ============================== */
+
+function renderDiverge(){
+  const el=document.getElementById('tab-diverge');
+  const n=S.participants.length;
+  const dis=disagreements();
+  const opps=[...S.opps].sort((a,b)=>oppDivergence(b)-oppDivergence(a));
+  el.innerHTML=`
+  <p class="lede">Aggregation hides information; this tab recovers it. Where the team's numbers split, there is either a factual question someone can resolve or a strategic disagreement worth having on purpose. Discuss the top of the queue, rescore, repeat.</p>
+
+  <div class="toolbar" style="margin-top:0">
+    ${S.participants.map(p=>`<span class="chip" title="${esc(p.role||'')}"><span class="dot" style="background:${pcolor(p.id)}"></span>${esc(p.name)}
+      <button title="Edit name/role" data-ren="${p.id}">edit</button>${n>1?`<button title="Remove participant and their scores" data-rmp="${p.id}">×</button>`:''}</span>`).join('')}
+    <button class="btn quiet" id="addPart2">+ Person</button>
+    <div class="spacer"></div>
+    <span class="hint">Aggregate by</span>
+    <span class="seg">
+      <button data-agg="mean" class="${S.aggMode==='mean'?'on':''}">Mean</button>
+      <button data-agg="median" class="${S.aggMode==='median'?'on':''}">Median</button>
+    </span>
+  </div>
+  ${n<2? `<p class="sub" style="margin-top:18px">Only one participant so far — add people above, or merge colleagues’ exported files on the Method tab. Divergence analysis appears once at least two people have scored.</p>` : `
+
+  <div class="div-grid">
+    <div>
+      <h3>Overall scores by person</h3>
+      <p class="sub">Each dot is one person’s weighted total for that bet; the black tick is the team ${S.aggMode}. Long horizontal scatter = the team does not agree what this bet is worth.</p>
+      ${dotplotSvg()}
+    </div>
+    <div>
+      <h3>Disagreement queue</h3>
+      <p class="sub">Bet × criterion pairs with the widest splits (range &ge; 1). Work from the top.</p>
+      ${dis.length? `<table><thead><tr><th>Bet</th><th>Criterion</th><th>Split</th><th class="num">Range</th></tr></thead><tbody>
+        ${dis.slice(0,14).map(d=>`<tr>
+          <td>${esc(d.opp.name)}</td>
+          <td>${esc(d.crit.name)}</td>
+          <td><div class="spread-bar"><div class="spread-fill" style="left:${d.lo*10}%;width:${Math.max(d.range*10,2)}%"></div></div>
+            <span class="hi-lo">${d.loWho.map(pname).map(esc).join(', ')} at ${d.lo} · ${d.hiWho.map(pname).map(esc).join(', ')} at ${d.hi}</span></td>
+          <td class="num">${fmt(d.range,0)}</td></tr>`).join('')}
+      </tbody></table>` : '<p class="sub">No splits of 1 point or more — either rare consensus or people haven’t scored yet.</p>'}
+
+      <h3 style="margin-top:30px">Most contested bets</h3>
+      <p class="sub">Criteria-weighted spread of scores. High = talk about it.</p>
+      <table><thead><tr><th>Bet</th><th class="num">Divergence</th><th class="num">Raters</th></tr></thead><tbody>
+        ${opps.map(o=>{
+          const raters=S.participants.filter(p=>totalFor(o,p.id)!=null).length;
+          return `<tr><td>${esc(o.name)}</td><td class="num">${fmt(oppDivergence(o),2)}</td><td class="num">${raters}/${n}</td></tr>`;
+        }).join('')}
+      </tbody></table>
+    </div>
+  </div>`}
+  <p class="hint" style="margin-top:18px">Scoring coverage: ${S.participants.map(p=>{
+    const c=S.opps.filter(o=>totalFor(o,p.id)!=null).length;
+    return esc(p.name)+' '+c+'/'+S.opps.length;
+  }).join(' · ')}</p>`;
+
+  el.querySelectorAll('[data-ren]').forEach(b=>b.addEventListener('click',e=>editParticipant(e.target.dataset.ren)));
+  el.querySelectorAll('[data-rmp]').forEach(b=>b.addEventListener('click',e=>{
+    const p=S.participants.find(x=>x.id===e.target.dataset.rmp);
+    if(confirm('Remove '+p.name+' and all their scores?')){
+      S.participants=S.participants.filter(x=>x.id!==p.id);
+      for(const o of S.opps) delete o.ratings[p.id];
+      if(S.activeP===p.id) S.activeP=S.participants[0].id;
+      save();}}));
+  el.querySelectorAll('[data-agg]').forEach(b=>b.addEventListener('click',e=>{S.aggMode=e.target.dataset.agg;save();}));
+  const ap=el.querySelector('#addPart2');
+  if(ap) ap.addEventListener('click',()=>addParticipant());
+}
+
+function dotplotSvg(){
+  const opps=[...S.opps].sort((a,b)=>totalScore(b)-totalScore(a));
+  const rowH=30, P={l:200,r:20,t:26,b:8};
+  const W=640, H=P.t+P.b+opps.length*rowH;
+  const X=s=>P.l+(s/10)*(W-P.l-P.r);
+  let g='';
+  for(let s=0;s<=10;s+=2) g+=`<line x1="${X(s)}" y1="${P.t-6}" x2="${X(s)}" y2="${H-P.b}" stroke="var(--line-soft)"/>
+    <text x="${X(s)}" y="${P.t-12}" font-size="10" fill="var(--ink-3)" text-anchor="middle">${s}</text>`;
+  opps.forEach((o,i)=>{
+    const y=P.t+i*rowH+rowH/2;
+    g+=`<text x="${P.l-10}" y="${y+4}" font-size="11" fill="var(--ink)" text-anchor="end">${esc(o.name.length>26? o.name.slice(0,25)+'…':o.name)}</text>`;
+    g+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="var(--line-soft)"/>`;
+    const t=totalScore(o);
+    g+=`<line x1="${X(t)}" y1="${y-8}" x2="${X(t)}" y2="${y+8}" stroke="var(--ink)" stroke-width="2"/>`;
+    for(const p of S.participants){
+      const v=totalFor(o,p.id);
+      if(v==null) continue;
+      g+=`<circle cx="${X(v)}" cy="${y}" r="5" fill="${pcolor(p.id)}" opacity="0.75"><title>${esc(p.name)}: ${fmt(v)}</title></circle>`;
+    }
+  });
+  return `<svg class="dotplot" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Dot plot of per-person scores">${g}</svg>`;
+}
+
+/* ============================== RENDER: PORTFOLIO ============================== */
+
+function renderPortfolio(){
+  const el=document.getElementById('tab-portfolio');
+  const used=portFte(), cap=S.fteCap, over=used>cap;
+  const opps=[...S.opps].sort((a,b)=>totalScore(b)-totalScore(a));
+  el.innerHTML=`
+  <p class="lede">The constraint is people, not ideas. Toggle bets in and out, watch the capacity line, and check whether any intermediate goal goes uncovered — an orphaned goal means the theory of change has a hole in it. Scores here are always the team ${S.aggMode}.</p>
+
+  <h3 style="margin-top:8px">Capacity</h3>
+  <div class="cap-bar"><div class="cap-fill ${over?'over':''}" style="width:${Math.min(used/S.fteTotal*100,100)}%"></div>
+    <div class="cap-tick" style="left:${cap/S.fteTotal*100}%"></div></div>
+  <div class="cap-note">${fmt(used)} of <input class="cell" style="width:44px" type="number" min="1" max="30" step="0.5" value="${cap}" id="capInput"> program FTE committed
+    (org total <input class="cell" style="width:44px" type="number" min="1" max="40" step="1" value="${S.fteTotal}" id="totInput"> incl. ops) —
+    ${over? `<strong style="color:var(--accent)">over capacity by ${fmt(used-cap)} FTE</strong>` : `${fmt(cap-used)} FTE of headroom`}</div>
+
+  <div class="port-cols">
+    <div>
+      <h3>In or out</h3>
+      <table>
+        <thead><tr><th></th><th>Bet</th><th class="num">Score</th><th class="num">/FTE</th><th class="num">FTE</th><th class="num">kCHF</th></tr></thead>
+        <tbody>${opps.map(o=>`<tr class="opp-row" style="${o.inPortfolio?'':'color:var(--ink-3)'}">
+          <td><input type="checkbox" ${o.inPortfolio?'checked':''} data-port="${o.id}"></td>
+          <td>${esc(o.name)}</td>
+          <td class="num">${fmt(totalScore(o))}</td>
+          <td class="num">${fmt(perFte(o))}</td>
+          <td class="num">${fmt(o.fte)}</td>
+          <td class="num">${o.cost}</td></tr>`).join('')}
+        </tbody>
+        <tfoot><tr style="font-weight:600"><td></td><td>Portfolio total</td><td></td><td></td>
+          <td class="num">${fmt(used)}</td><td class="num">${portfolio().reduce((s,o)=>s+(+o.cost||0),0)}</td></tr></tfoot>
+      </table>
+    </div>
+    <div>
+      <h3>Goal coverage</h3>
+      <p class="sub">Summed contribution of in-portfolio bets to each intermediate goal.</p>
+      <table><tbody>
+      ${S.goals.map(g=>{
+        const c=coverage(g.id);
+        const badge = c>=4? '<span class="badge ok">covered</span>' : c>=2? '<span class="badge thin">thin</span>' : '<span class="badge gap">orphaned</span>';
+        return `<tr><td>${esc(g.name)} <span class="hint">(w ${g.weight})</span></td>
+          <td class="num" style="font-variant-numeric:tabular-nums">${c}</td><td style="width:90px">${badge}</td></tr>`;
+      }).join('')}
+      </tbody></table>
+
+      <h3 style="margin-top:30px">Impact vs. cost</h3>
+      <p class="sub">Filled marks are in the portfolio. Up and to the left is leverage; big bets must justify their weight.</p>
+      ${scatterSvg()}
+    </div>
+  </div>`;
+
+  el.querySelectorAll('[data-port]').forEach(cb=>cb.addEventListener('change',e=>{
+    S.opps.find(o=>o.id===e.target.dataset.port).inPortfolio=e.target.checked; save();}));
+  el.querySelector('#capInput').addEventListener('change',e=>{S.fteCap=Math.max(1,+e.target.value||12);save();});
+  el.querySelector('#totInput').addEventListener('change',e=>{S.fteTotal=Math.max(S.fteCap,+e.target.value||15);save();});
+}
+
+function scatterSvg(){
+  const W=560,H=360,P={l:46,r:16,t:16,b:42};
+  const maxF=Math.max(...S.opps.map(o=>o.fte),5)*1.15;
+  const X=f=>P.l+(f/maxF)*(W-P.l-P.r);
+  const Y=s=>H-P.b-(s/10)*(H-P.t-P.b);
+  let g='';
+  for(let s=0;s<=10;s+=2) g+=`<line x1="${P.l}" y1="${Y(s)}" x2="${W-P.r}" y2="${Y(s)}" stroke="var(--line-soft)"/>
+    <text x="${P.l-8}" y="${Y(s)+4}" font-size="10" fill="var(--ink-3)" text-anchor="end">${s}</text>`;
+  const step=maxF>8?2:1;
+  for(let f=0;f<=maxF;f+=step) g+=`<line x1="${X(f)}" y1="${P.t}" x2="${X(f)}" y2="${H-P.b}" stroke="var(--line-soft)"/>
+    <text x="${X(f)}" y="${H-P.b+16}" font-size="10" fill="var(--ink-3)" text-anchor="middle">${f}</text>`;
+  let dots='';
+  for(const o of S.opps){
+    const x=X(o.fte),y=Y(totalScore(o));
+    dots+=`<circle cx="${x}" cy="${y}" r="${5+Math.sqrt(o.cost||0)/6}"
+      fill="${o.inPortfolio?'var(--ink)':'none'}" stroke="${o.inPortfolio?'var(--ink)':'var(--ink-3)'}" stroke-width="1.5" opacity="0.85"/>
+      <text x="${x+10}" y="${y+4}" font-size="10.5" fill="var(--ink-2)">${esc(o.name)}</text>`;
+  }
+  return `<svg class="scatter" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Scatter plot of score versus FTE">
+    ${g}
+    <line x1="${P.l}" y1="${H-P.b}" x2="${W-P.r}" y2="${H-P.b}" stroke="var(--ink)"/>
+    <line x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H-P.b}" stroke="var(--ink)"/>
+    <text x="${(W+P.l)/2}" y="${H-8}" font-size="11" fill="var(--ink-2)" text-anchor="middle">FTE required</text>
+    <text x="14" y="${(H-P.b+P.t)/2}" font-size="11" fill="var(--ink-2)" text-anchor="middle" transform="rotate(-90 14 ${(H-P.b+P.t)/2})">Weighted score (team)</text>
+    ${dots}
+  </svg>`;
+}
+
+/* ============================== RENDER: METHOD ============================== */
+
+function renderMethod(){
+  const el=document.getElementById('tab-method');
+  el.innerHTML=`
+  <div class="prose">
+    <h2>How to run the quarterly check-in</h2>
+    <p class="sub">Sixty to ninety minutes, whole team. The tool structures the argument; it does not make the decision.</p>
+
+    <h3>0. Before the meeting — score independently</h3>
+    <p>Send everyone this file (or have them open the shared copy). Each person adds themselves as a participant, scores every bet alone, and exports their state. One person merges the exports below before the meeting. Independent-then-aggregate beats live group scoring: it surfaces real disagreement instead of anchoring on whoever speaks first.</p>
+
+    <h3>1. Recalibrate the worldview (15 min)</h3>
+    <p>Start on the <em>Score &amp; compare</em> tab with the goal weights, not the bets. Has the world changed since last quarter — is verification suddenly more tractable, has US–China contact frozen, did compute scarcity bite harder? Adjust intermediate goal weights first. It is cheaper to argue about eight weights than ten projects.</p>
+
+    <h3>2. Work the disagreement queue (25 min)</h3>
+    <p>Go to <em>Divergence</em> and take the widest splits from the top. For each: is it a factual disagreement (someone knows something — share it, both update) or a values disagreement (you weight the future differently — escalate it to the goal-weight conversation)? People then revise their own scores; do not average by social pressure. Convergence that survives this process is real; divergence that survives it is information.</p>
+
+    <h3>3. Check the kill criteria (10 min)</h3>
+    <p>Open each in-portfolio bet and read its kill criterion aloud. Either it triggered, in which case the default is to stop and someone must argue for continuing, or it did not, in which case continuing needs no debate.</p>
+
+    <h3>4. Rebalance the portfolio (20 min)</h3>
+    <p>On the <em>Portfolio</em> tab (always team aggregate): are we over the FTE line? Is any heavily-weighted goal orphaned? An orphaned goal is acceptable only if you explicitly decide someone else covers it — name who. Swaps should be argued as trades: what comes out so this goes in.</p>
+
+    <h3>5. Record and close (5 min)</h3>
+    <p>Export the merged state and file it with the meeting notes. Next quarter's first question is "what did we believe last quarter, and what changed?" — the diff between two exports answers it.</p>
+
+    <hr class="divider">
+
+    <h3>How the numbers work</h3>
+    <p>Each bet's score is a weighted average over six criteria on a 0–10 scale. Five are judgment calls, scored per person and aggregated by ${S.aggMode} (toggle on the Divergence tab — median resists one outlier dragging the team). The sixth, <em>ToC contribution</em>, is computed and shared: contributions (0–3) to each intermediate goal, multiplied by goal weights, normalized to 0–10. Goal contributions, weights, FTE, costs, assumptions and kill criteria are deliberately collective — the disagreement we want to measure is about judgment, not bookkeeping.</p>
+    <p>Score-per-FTE rewards leverage but flatters small bets. Use absolute score to decide what matters, per-FTE for the margin, and goal coverage to make sure the portfolio adds up to the mission. If a ranking surprises you, find the weight or score you reject — don't accept the output, and don't dismiss the tool.</p>
+
+    <h3>Known limitations</h3>
+    <p>Criteria are treated as independent though tractability and urgency often correlate. Goal-to-outcome links are unweighted. Interactions between bets (the fellowship feeding the dialogues, the hub amplifying everything) are not modeled — keep those as a portfolio-level argument for clustering work in Geneva. And per-person totals only count the criteria that person actually scored.</p>
+
+    <hr class="divider">
+    <h3>Collaboration &amp; files</h3>
+    <p>State saves automatically in this browser. To collaborate asynchronously: colleagues open their copy, add themselves as a participant, score, and <em>export</em>. You <em>merge</em> their files here — merging adds their participants, their scores, and any new opportunities they proposed, without touching yours. Weights and shared fields keep this file's values.</p>
+    <div class="toolbar">
+      <button class="btn" id="exportBtn">Export state (JSON)</button>
+      <button class="btn" id="mergeBtn">Merge colleague's export</button>
+      <button class="btn quiet" id="importBtn">Replace with import</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <input type="file" id="mergeFile" accept=".json" hidden>
+      <div class="spacer"></div>
+      <button class="btn danger" id="resetBtn">Reset to defaults</button>
+    </div>
+  </div>`;
+
+  el.querySelector('#exportBtn').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='si-compass-'+new Date().toISOString().slice(0,10)+'.json';
+    a.click(); URL.revokeObjectURL(a.href);
+  });
+  el.querySelector('#importBtn').addEventListener('click',()=>el.querySelector('#importFile').click());
+  el.querySelector('#importFile').addEventListener('change',e=>{
+    readJson(e.target.files[0], d=>{ if(d&&d.opps){ S=d; migrate(S); openDrawer=null; save(); alert('State replaced.'); } else alert('Not a valid Compass file.'); });
+  });
+  el.querySelector('#mergeBtn').addEventListener('click',()=>el.querySelector('#mergeFile').click());
+  el.querySelector('#mergeFile').addEventListener('change',e=>{
+    readJson(e.target.files[0], d=>{
+      if(!d || !d.opps){ alert('Not a valid Compass file.'); return; }
+      migrate(d);
+      const report=mergeState(d);
+      save();
+      alert('Merged: '+report);
+    });
+  });
+  el.querySelector('#resetBtn').addEventListener('click',()=>{
+    if(confirm('Reset everything to the default strawman? Your edits will be lost.')){
+      S=JSON.parse(JSON.stringify(DEFAULT)); openDrawer=null; save();
+    }
+  });
+}
+
+function readJson(f,cb){
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ cb(JSON.parse(r.result)); }catch(err){ alert('Could not parse file.'); } };
+  r.readAsText(f);
+}
+
+/* Merge incoming state: union participants (by name, case-insensitive), their ratings, and new opportunities. Local weights & shared fields win. */
+function mergeState(inc){
+  let newPeople=0,newOpps=0,cells=0;
+  const idMap={};
+  for(const p of inc.participants){
+    const local=S.participants.find(x=>x.name.trim().toLowerCase()===p.name.trim().toLowerCase());
+    if(local){ idMap[p.id]=local.id; }
+    else{
+      let nid=p.id;
+      if(S.participants.find(x=>x.id===nid)) nid='p'+Date.now()+Math.floor(Math.random()*1000);
+      S.participants.push({id:nid,name:p.name}); idMap[p.id]=nid; newPeople++;
+    }
+  }
+  for(const io of inc.opps){
+    let local=S.opps.find(x=>x.id===io.id) ||
+              S.opps.find(x=>x.name.trim().toLowerCase()===io.name.trim().toLowerCase());
+    if(!local){
+      const copy=JSON.parse(JSON.stringify(io));
+      copy.ratings={};
+      copy.proposedBy = io.proposedBy? (idMap[io.proposedBy]||null) : null;
+      if(S.opps.find(x=>x.id===copy.id)) copy.id='opp'+Date.now()+Math.floor(Math.random()*1000);
+      S.opps.push(copy); local=copy; newOpps++;
+    }
+    for(const pid in io.ratings){
+      const lid=idMap[pid]; if(!lid) continue;
+      if(!local.ratings[lid]) local.ratings[lid]={};
+      for(const cid in io.ratings[pid]){
+        const v=io.ratings[pid][cid];
+        if(v!=null && v!==''){ local.ratings[lid][cid]=+v; cells++; }
+      }
+    }
+  }
+  return newPeople+' new participant(s), '+newOpps+' new opportunity(ies), '+cells+' score cell(s).';
+}
+
+/* ============================== SHELL ============================== */
+
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));
+  for(const t of ['map','score','diverge','portfolio','method'])
+    document.getElementById('tab-'+t).hidden = t!==activeTab;
+  if(activeTab==='map') renderMap();
+  else if(activeTab==='score') renderScore();
+  else if(activeTab==='diverge') renderDiverge();
+  else if(activeTab==='portfolio') renderPortfolio();
+  else renderMethod();
+}
+
+document.getElementById('tabs').addEventListener('click',e=>{
+  if(e.target.dataset.tab){ activeTab=e.target.dataset.tab; render(); }
+});
+window.addEventListener('resize',()=>{ if(activeTab==='map') drawLinks(); });
+
+render();
+if(firstVisit) welcome();
+</script>
+</body>
+</html>
