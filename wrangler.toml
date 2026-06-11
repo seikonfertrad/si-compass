@@ -1,0 +1,7 @@
+name = "si-compass-sync"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[[kv_namespaces]]
+binding = "COMPASS"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

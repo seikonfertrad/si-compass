@@ -14,12 +14,17 @@ A single self-contained HTML file — no build step, no dependencies, no backend
 
 ## Collaboration
 
-State persists in each browser's `localStorage`. To work asynchronously:
+State persists in each browser's `localStorage`. Two ways to combine the team's scores:
 
-1. Each colleague opens the tool (hosted URL or local file), enters their name on first visit, and scores.
+**Live sync (recommended)** — deploy the included Cloudflare Worker (`worker.js`, see `SETUP.md`, free tier, ~10 min). Everyone opens the same URL, scores, and clicks *Submit my scores*; *Refresh team data* pulls in the whole team. One submission per person, latest wins, protected by a shared team passphrase.
+
+**Manual files (no server)** —
+
+1. Each colleague opens the tool, enters their name on first visit, and scores.
 2. They export their state (Method tab → *Export state*).
 3. One maintainer merges the JSON exports (Method tab → *Merge colleague's export*). Merging unions participants, scores, and proposed opportunities; it never overwrites the maintainer's own data.
-4. Export the merged state and file it with the meeting notes — quarter-over-quarter diffs show how beliefs moved.
+
+Either way: export the merged state at the end of each quarterly and file it with the meeting notes — quarter-over-quarter diffs show how beliefs moved.
 
 ## Hosting / embedding
 

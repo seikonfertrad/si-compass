@@ -320,6 +320,106 @@ function migrate(s){
 function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function save(){ persist(); render(); }
 
+/* ============================== LIVE SYNC ============================== */
+/* Set this to your deployed Cloudflare worker URL to enable sync for everyone,
+   e.g. 'https://si-compass-sync.yourname.workers.dev'. Can also be set at
+   runtime on the Method tab (stored per browser). */
+const SYNC_DEFAULT_URL='';
+
+let syncStatus={state:'idle',msg:''};
+function lsGet(k){ try{return localStorage.getItem(k)||''}catch(e){return ''} }
+function lsSet(k,v){ try{ v? localStorage.setItem(k,v):localStorage.removeItem(k); }catch(e){} }
+function syncUrl(){ return (lsGet('si-sync-url')||SYNC_DEFAULT_URL).replace(/\/+$/,''); }
+function syncKey(){ return lsGet('si-sync-key'); }
+
+function askKey(then){
+  openModal({
+    title:'Team passphrase',
+    sub:'Shared secret set by whoever deployed the sync server. Stored only in this browser.',
+    okLabel:'Save',
+    body:`<label for="mKey">Passphrase</label><input type="password" id="mKey" autocomplete="off">`,
+    onOk(){
+      const k=(mval('mKey')||'').trim();
+      if(!k){ modalErr('Enter the passphrase.'); return; }
+      lsSet('si-sync-key',k); closeModal(); if(then) then();
+    }
+  });
+}
+function mySubmission(){
+  const me=S.participants.find(p=>p.id===S.activeP);
+  const ratings={};
+  for(const o of S.opps){
+    const r=o.ratings[S.activeP];
+    if(r && Object.keys(r).some(k=>r[k]!=null&&r[k]!=='')) ratings[o.id]=r;
+  }
+  const opps=S.opps.filter(o=>o.proposedBy===S.activeP).map(o=>({
+    id:o.id,name:o.name,desc:o.desc,fte:o.fte,cost:o.cost,
+    contrib:o.contrib,assumptions:o.assumptions,kill:o.kill}));
+  return {name:me.name,role:me.role||'',ratings,opps};
+}
+/* Server data wins for everyone except the locally active participant. */
+function applyServer(subs){
+  for(const s of subs){
+    if(!s||!s.name) continue;
+    let p=S.participants.find(x=>x.name.trim().toLowerCase()===String(s.name).trim().toLowerCase());
+    if(!p){ p={id:'p'+Math.random().toString(36).slice(2,10),name:String(s.name).slice(0,40),role:String(s.role||'').slice(0,60)}; S.participants.push(p); }
+    else if(s.role && !p.role) p.role=String(s.role).slice(0,60);
+    s._pid=p.id;
+  }
+  for(const s of subs) for(const io of (s.opps||[])){
+    if(!io||!io.name) continue;
+    const local=S.opps.find(o=>o.id===io.id)||S.opps.find(o=>o.name.trim().toLowerCase()===String(io.name).trim().toLowerCase());
+    if(!local) S.opps.push({
+      id:String(io.id||('opp'+Math.random().toString(36).slice(2,10))),
+      name:String(io.name).slice(0,60),desc:String(io.desc||''),
+      fte:Math.max(0,+io.fte||0),cost:Math.max(0,+io.cost||0),
+      inPortfolio:false,proposedBy:s._pid,ratings:{},
+      contrib:(io.contrib&&typeof io.contrib==='object')?io.contrib:{},
+      assumptions:String(io.assumptions||''),kill:String(io.kill||'')});
+  }
+  for(const s of subs){
+    if(!s._pid||s._pid===S.activeP) continue;
+    for(const oid in (s.ratings||{})){
+      const o=S.opps.find(x=>x.id===oid); if(!o) continue;
+      const clean={};
+      for(const cid in s.ratings[oid]){
+        const v=+s.ratings[oid][cid];
+        if(!isNaN(v)) clean[cid]=Math.max(0,Math.min(10,v));
+      }
+      o.ratings[s._pid]=clean;
+    }
+  }
+}
+async function submitScores(){
+  if(!syncUrl()){ activeTab='method'; render(); return; }
+  if(!syncKey()){ askKey(()=>submitScores()); return; }
+  const me=S.participants.find(p=>p.id===S.activeP);
+  syncStatus={state:'busy',msg:'Submitting…'}; render();
+  try{
+    const r=await fetch(syncUrl()+'/submit',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+syncKey()},
+      body:JSON.stringify(mySubmission())});
+    if(r.status===401){ lsSet('si-sync-key',''); syncStatus={state:'err',msg:'Wrong passphrase.'}; render(); askKey(()=>submitScores()); return; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    await fetchTeam(true);
+    syncStatus={state:'ok',msg:'Submitted as '+me.name+' · '+syncStatus.msg}; render();
+  }catch(e){ syncStatus={state:'err',msg:'Submit failed: '+e.message}; render(); }
+}
+async function fetchTeam(silent){
+  if(!syncUrl()){ if(!silent){ activeTab='method'; render(); } return; }
+  if(!syncKey()){ if(!silent) askKey(()=>fetchTeam()); return; }
+  if(!silent){ syncStatus={state:'busy',msg:'Refreshing…'}; render(); }
+  try{
+    const r=await fetch(syncUrl()+'/state',{headers:{'Authorization':'Bearer '+syncKey()}});
+    if(r.status===401){ lsSet('si-sync-key',''); if(!silent){ syncStatus={state:'err',msg:'Wrong passphrase.'}; render(); askKey(()=>fetchTeam()); } return; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    applyServer(d.submissions||[]);
+    syncStatus={state:'ok',msg:(d.submissions||[]).length+' submission(s) on server · '+new Date().toLocaleTimeString()};
+    persist(); render();
+  }catch(e){ syncStatus={state:'err',msg:'Refresh failed: '+e.message}; if(!silent) render(); }
+}
+
 /* ============================== MODEL ============================== */
 
 function pcolor(pid){ const i=S.participants.findIndex(p=>p.id===pid); return PCOLORS[(i<0?0:i)%PCOLORS.length]; }
@@ -556,6 +656,11 @@ function renderScore(){
         <button class="btn quiet" data-sort="perFte" ${sortBy==='perFte'?'style="border-color:var(--ink);color:var(--ink)"':''}>/FTE</button>
         <button class="btn" id="addOpp">+ Add opportunity</button>
       </div>
+      ${syncUrl()? `<div class="toolbar" style="margin-top:0">
+        <button class="btn" id="submitScoresBtn">Submit my scores</button>
+        <button class="btn quiet" id="refreshTeamBtn">Refresh team data</button>
+        <span class="hint" style="${syncStatus.state==='err'?'color:var(--accent)':''}">${esc(syncStatus.msg)}</span>
+      </div>`:''}
       <table>
         <thead><tr>
           <th>Bet</th>
@@ -661,6 +766,10 @@ function bindScore(el){
   if(ap) ap.addEventListener('click',()=>addParticipant());
   const add=el.querySelector('#addOpp');
   if(add) add.addEventListener('click',()=>addOpportunity());
+  const sb=el.querySelector('#submitScoresBtn');
+  if(sb) sb.addEventListener('click',()=>submitScores());
+  const rb=el.querySelector('#refreshTeamBtn');
+  if(rb) rb.addEventListener('click',()=>fetchTeam());
 }
 
 /* ============================== MODAL ============================== */
@@ -1001,8 +1110,21 @@ function renderMethod(){
     <p>Criteria are treated as independent though tractability and urgency often correlate. Goal-to-outcome links are unweighted. Interactions between bets (the fellowship feeding the dialogues, the hub amplifying everything) are not modeled — keep those as a portfolio-level argument for clustering work in Geneva. And per-person totals only count the criteria that person actually scored.</p>
 
     <hr class="divider">
-    <h3>Collaboration &amp; files</h3>
-    <p>State saves automatically in this browser. To collaborate asynchronously: colleagues open their copy, add themselves as a participant, score, and <em>export</em>. You <em>merge</em> their files here — merging adds their participants, their scores, and any new opportunities they proposed, without touching yours. Weights and shared fields keep this file's values.</p>
+    <h3>Live sync</h3>
+    <p>With a sync server configured, everyone uses the same URL: score, hit <em>Submit my scores</em>, and <em>Refresh team data</em> pulls in the whole team — no file passing. The server stores one submission per person (latest wins); your own local scores are never overwritten by the server. Setup instructions are in <code>SETUP.md</code> in the repository.</p>
+    <div class="toolbar" style="margin-top:4px">
+      <input type="text" id="syncUrlInput" placeholder="https://si-compass-sync.….workers.dev" value="${esc(syncUrl())}" style="flex:1;min-width:220px;font:inherit;font-size:0.84rem;border:1px solid var(--line);padding:7px 10px">
+      <button class="btn quiet" id="saveSyncUrl">Save URL</button>
+      <button class="btn quiet" id="setKeyBtn">Set passphrase</button>
+    </div>
+    <div class="toolbar" style="margin-top:0">
+      <button class="btn" id="submitScoresBtn2" ${syncUrl()?'':'disabled style="opacity:.4;cursor:default"'}>Submit my scores</button>
+      <button class="btn quiet" id="refreshTeamBtn2" ${syncUrl()?'':'disabled style="opacity:.4;cursor:default"'}>Refresh team data</button>
+      <span class="hint" style="${syncStatus.state==='err'?'color:var(--accent)':''}">${esc(syncStatus.msg)||(syncUrl()?'':'No sync server configured — manual export/merge below still works.')}</span>
+    </div>
+
+    <h3 style="margin-top:26px">Manual files</h3>
+    <p>State saves automatically in this browser. Without a sync server, collaborate by file: colleagues open their copy, add themselves as a participant, score, and <em>export</em>. You <em>merge</em> their files here — merging adds their participants, their scores, and any new opportunities they proposed, without touching yours. Weights and shared fields keep this file's values.</p>
     <div class="toolbar">
       <button class="btn" id="exportBtn">Export state (JSON)</button>
       <button class="btn" id="mergeBtn">Merge colleague's export</button>
@@ -1014,6 +1136,14 @@ function renderMethod(){
     </div>
   </div>`;
 
+  el.querySelector('#saveSyncUrl').addEventListener('click',()=>{
+    const v=(document.getElementById('syncUrlInput').value||'').trim().replace(/\/+$/,'');
+    if(v && !/^https:\/\//.test(v)){ alert('The sync URL must start with https://'); return; }
+    lsSet('si-sync-url',v); syncStatus={state:'idle',msg:v?'Sync server saved.':'Sync server removed.'}; render();
+  });
+  el.querySelector('#setKeyBtn').addEventListener('click',()=>askKey());
+  el.querySelector('#submitScoresBtn2').addEventListener('click',()=>submitScores());
+  el.querySelector('#refreshTeamBtn2').addEventListener('click',()=>fetchTeam());
   el.querySelector('#exportBtn').addEventListener('click',()=>{
     const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
     const a=document.createElement('a');
@@ -1104,6 +1234,7 @@ window.addEventListener('resize',()=>{ if(activeTab==='map') drawLinks(); });
 
 render();
 if(firstVisit) welcome();
+if(syncUrl() && syncKey()) fetchTeam(true);
 </script>
 </body>
 </html>
