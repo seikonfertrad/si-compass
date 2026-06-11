@@ -324,7 +324,7 @@ function save(){ persist(); render(); }
 /* Set this to your deployed Cloudflare worker URL to enable sync for everyone,
    e.g. 'https://si-compass-sync.yourname.workers.dev'. Can also be set at
    runtime on the Method tab (stored per browser). */
-const SYNC_DEFAULT_URL='';
+const SYNC_DEFAULT_URL='https://si-compass-sync.konrad-05e.workers.dev';
 
 let syncStatus={state:'idle',msg:''};
 function lsGet(k){ try{return localStorage.getItem(k)||''}catch(e){return ''} }
